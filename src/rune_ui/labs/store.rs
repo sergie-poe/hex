@@ -9,9 +9,9 @@ use super::super::Ui;
 use super::super::controls::{self, DESCRIPTION, METRICS, Paint, PushSize, segmented_tx};
 use super::super::list_detail::{FOLDED, UNFOLDED};
 use super::super::lists::{Tone, tone_tag};
-use super::{Row, Tab, extras, flip, group, row_key, shown};
+use super::{Lab, Row, Tab, extras, flip, group, row_key, shown};
 use crate::desktop::i18n::tr;
-use crate::labs::Group;
+use crate::labs::{Feature, Group};
 use crate::rune_ui::{Menu as OpenMenu, settings::toggle_menu};
 use rune_kit::{Menu, MenuItem, Placement};
 
@@ -166,12 +166,23 @@ fn search_fold() -> rune_kit::search::Fold {
     rune_kit::search::Fold::for_language(tag)
 }
 
+/// Whether `lab` is one of this fork's own labs, which carry its name
+/// ([`crate::app_paths::FORK_NAME`], "Joo") as a tag beside New and Dev, and
+/// which the Labs search finds by that name.
+fn is_forks(lab: Lab) -> bool {
+    matches!(
+        lab,
+        Lab::Feature(Feature::FinishWithReturn | Feature::SendAfterPasting | Feature::AppTracking)
+    )
+}
+
 /// Whether `row` matches a search query under Unicode and accent folding.
 fn matches(row: &Row, query: &str, fold: rune_kit::search::Fold, options: bool) -> bool {
     let note = row.note.as_deref().unwrap_or("");
     query.is_empty()
         || super::super::find_popover::matches_lab(super::SearchEntry::for_card(row, options), query)
         || fold.contains(note, query)
+        || (is_forks(row.lab) && fold.contains(crate::app_paths::FORK_NAME, query))
         // Dev folds the screenshot companions into the Screenshots card, so
         // searching their own names finds that card too.
         || (row.lab == super::Lab::Feature(crate::labs::Feature::Screenshots)
@@ -370,6 +381,14 @@ fn lab_row(ui: &Ui, p: Paint, entry: &Row, new: bool, featured: bool, layer: &mu
     }
     if lab.audience() == crate::labs::Audience::Dev {
         tags.push(tone_tag(p, "dev-tag", tr("Dev"), Tone::Neutral));
+    }
+    if is_forks(lab) {
+        tags.push(tone_tag(
+            p,
+            "fork-tag",
+            crate::app_paths::FORK_NAME,
+            Tone::Neutral,
+        ));
     }
     let tags = (!tags.is_empty()).then(|| row().key("tags").gap(4.0).children(tags));
     let key = if featured {
