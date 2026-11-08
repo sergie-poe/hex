@@ -31,6 +31,15 @@ pub fn is_fork_build() -> bool {
     option_env!("HEX_FORK_NAME").is_some()
 }
 
+/// Whether this build keeps its own data apart from the installed Hex: a
+/// plain `Hex Test.app` does; the fork's named build (`Hex-Joo.app`) uses
+/// Hex's own data, settings, user config, and meetings folder, so its
+/// owner's model, History, and settings are there however it is opened.
+/// The data folder's lock still lets only one of them run at a time.
+pub fn keeps_own_data() -> bool {
+    is_macos_test_build() && !is_fork_build()
+}
+
 /// The name menus show, so a test build running beside Hex reads as itself.
 #[cfg(target_os = "macos")]
 pub fn app_name() -> &'static str {
@@ -52,11 +61,7 @@ pub fn support_dir() -> Result<PathBuf> {
     }
     let data =
         dirs::data_dir().ok_or_else(|| eyre!("application data directory is unavailable"))?;
-    let folder = if is_macos_test_build() {
-        "hex-test"
-    } else {
-        "hex"
-    };
+    let folder = if keeps_own_data() { "hex-test" } else { "hex" };
     Ok(data.join(folder))
 }
 
@@ -227,7 +232,7 @@ pub fn personal_commands_workspace() -> Result<PathBuf> {
 /// The per-user config folder holding `hex.config.ts` on every OS: `~/.config/hex`, or `~/.config/hex-test` for `Hex Test.app`.
 fn user_config_dir() -> Result<PathBuf> {
     let home = home_dir().ok_or_else(|| eyre!("home directory is unavailable"))?;
-    Ok(user_config_dir_in(&home, is_macos_test_build()))
+    Ok(user_config_dir_in(&home, keeps_own_data()))
 }
 
 /// The home folder. On Windows `USERPROFILE` names it, as `HOME` does
