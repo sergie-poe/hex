@@ -765,10 +765,14 @@ fn version_line(ui: &Ui, p: Paint, version: El) -> El {
                         .radius(2.5),
                 )
                 .child(
-                    text(tr("Test"))
-                        .key("label")
-                        .font(p.k.ty.small)
-                        .color(c.text_muted),
+                    text(if crate::app_paths::is_fork_build() {
+                        crate::app_paths::FORK_NAME
+                    } else {
+                        tr("Test")
+                    })
+                    .key("label")
+                    .font(p.k.ty.small)
+                    .color(c.text_muted),
                 ),
         )
 }
@@ -807,7 +811,14 @@ fn version_label() -> String {
     // Goldens render a fixed version.
     let version = if cfg!(test) { "0.0.0" } else { crate::VERSION };
     match option_env!("HEX_COMMIT") {
-        Some(commit) => version_badge(&format!("{version} (test {commit})")),
+        Some(commit) => {
+            let kind = if crate::app_paths::is_fork_build() {
+                crate::app_paths::FORK_NAME.to_lowercase()
+            } else {
+                "test".to_string()
+            };
+            version_badge(&format!("{version} ({kind} {commit})"))
+        }
         None => version_badge(version),
     }
 }

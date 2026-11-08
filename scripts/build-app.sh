@@ -21,6 +21,8 @@ elif [ "${HEX_TEST_BUILD:-}" = 1 ]; then
   team_id=
   identity=-
   app_name="Hex Test"
+  # HEX_FORK_NAME=Joo names a fork's test build Hex-Joo.app (src/app_paths.rs).
+  [ -n "${HEX_FORK_NAME:-}" ] && app_name="Hex-$HEX_FORK_NAME"
   bundle_id=anomaly.hex.test
 else
   team_id=${HEX_TEAM_ID:?Set HEX_TEAM_ID to the Apple Developer signing team}
@@ -59,7 +61,7 @@ if [ "${HEX_LOCAL_BUILD:-}" = 1 ]; then
 elif [ -z "${HEX_COMMIT:-}" ] && [ "${HEX_TEST_BUILD:-}" = 1 ]; then
   HEX_COMMIT=$(git -C "$root" rev-parse --short=7 HEAD 2>/dev/null || true)
 fi
-for name in HEX_LOCAL_BUILD HEX_TEST_BUILD HEX_COMMIT HEX_BUILD_CHANNEL; do
+for name in HEX_LOCAL_BUILD HEX_TEST_BUILD HEX_COMMIT HEX_BUILD_CHANNEL HEX_FORK_NAME; do
   value=${!name:-}
   if [ -n "$value" ]; then
     case "$value" in

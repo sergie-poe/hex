@@ -18,11 +18,29 @@ pub fn is_macos_test_build() -> bool {
     cfg!(target_os = "macos") && option_env!("HEX_TEST_BUILD") == Some("1")
 }
 
+/// This fork's name (`HEX_FORK_NAME` at build time, "Joo" by default): its
+/// own Labs switches carry it, and a test build built with it is
+/// `Hex-<name>.app` instead of `Hex Test.app`.
+pub const FORK_NAME: &str = match option_env!("HEX_FORK_NAME") {
+    Some(name) => name,
+    None => "Joo",
+};
+
+/// Whether this build was named for the fork (`HEX_FORK_NAME` set).
+pub fn is_fork_build() -> bool {
+    option_env!("HEX_FORK_NAME").is_some()
+}
+
 /// The name menus show, so a test build running beside Hex reads as itself.
 #[cfg(target_os = "macos")]
 pub fn app_name() -> &'static str {
     if is_macos_test_build() {
-        "Hex Test"
+        if is_fork_build() {
+            static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+            NAME.get_or_init(|| format!("Hex-{FORK_NAME}"))
+        } else {
+            "Hex Test"
+        }
     } else {
         "Hex"
     }
