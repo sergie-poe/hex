@@ -505,6 +505,7 @@ fn done_is_late(stopped: Option<Instant>, now: Instant) -> bool {
     stopped.is_none_or(|at| now.saturating_duration_since(at) >= DONE_MIN_AFTER_STOP)
 }
 
+#[track_caller]
 pub fn play(tone: Tone) {
     play_at(tone, 100);
 }
@@ -574,7 +575,17 @@ pub fn deferred_stop() -> impl FnOnce() + Send + Sync + 'static {
 
 /// [`play`] at `percent` of the tone's own level, such as a keystroke typed
 /// softly.
+#[track_caller]
 pub fn play_at(tone: Tone, percent: u8) {
+    if tone == Tone::Error {
+        // Every error tone names the code that asked for it, so one heard
+        // without a matching failure in the logs can still be traced.
+        tracing::warn!(
+            caller = %std::panic::Location::caller(),
+            audible = sounds_enabled(),
+            "error tone"
+        );
+    }
     if !sounds_enabled() {
         return;
     }
@@ -1267,6 +1278,8 @@ fn spawn_system_sound(sound: &str, level: f32) -> Option<std::process::Child> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
+        .inspect(|child| tracing::debug!(sound, pid = child.id(), "afplay started"))
+        .inspect_err(|error| tracing::warn!(%error, sound, "could not start afplay"))
         .ok()
 }
 
