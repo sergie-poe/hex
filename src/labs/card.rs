@@ -100,6 +100,7 @@ impl Feature {
             Self::ConfirmLongCancels => "Confirm long cancels",
             Self::FinishWithReturn => "Finish with Return",
             Self::SendAfterPasting => "Send after pasting",
+            Self::AppTracking => "App tracking",
             Self::MeetingIndicatorDisplay => "Indicator on any display",
             Self::MeetingAudioSource => "Choose meeting audio",
             Self::MiddleMouseDictation => "Middle mouse dictation",
@@ -318,6 +319,9 @@ impl Feature {
             }
             Self::FinishWithReturn => {
                 "Return finishes a tapped or locked dictation and pastes it, like the shortcut's second tap"
+            }
+            Self::AppTracking => {
+                "Escape and Return act on a dictation only in the app where you started it"
             }
             Self::SendAfterPasting => {
                 "Hex presses Return after pasting, so a chat box sends the message, if you're still in the app where you started"

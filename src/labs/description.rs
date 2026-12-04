@@ -210,6 +210,9 @@ impl Feature {
             Self::FinishWithReturn => {
                 "While a dictation records hands-free (a Toggle press released, a double-tap lock, Caps Lock dictation, an extra shortcut, or `hex dictation start`), plain Return or keypad Enter with no modifier finishes it and pastes, exactly like the shortcut's own finishing press, and the app in front never sees the key. Shift, Command, Option, or Control with Return pass through, and a cancel shortcut bound to Return still cancels. While you hold a shortcut, Return keeps its other meanings (macOS)"
             }
+            Self::AppTracking => {
+                "While a dictation records, every key that cancels it (Escape while a held shortcut records or a hands-free dictation with Middle mouse dictation, Toggle's or an extra shortcut's cancel shortcut, Caps Lock's) and, with Finish with Return, Return act on it only if the app it started in is in front. In any other app, Hex's own window included, those keys pass through as normal keys and the dictation records on; coming back re-arms them. The dictation shortcut works everywhere, and `hex dictation` commands are unaffected (macOS)"
+            }
             Self::SendAfterPasting => {
                 "After a dictation finished with its shortcut (Hold's release, a locked press) or with Return pastes, Hex presses Return once, but only if the app the dictation started in is still in front. Copy-only, empty, `hex dictation stop`, and local API dictations never send, and a dictation Labs › YOLO mode sends is never sent twice. The next dictation isn't joined onto the sent message (macOS)"
             }

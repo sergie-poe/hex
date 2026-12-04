@@ -930,6 +930,11 @@ pub(super) const KEYS: &[Key] = &[
         "Labs: Return (no modifiers; keypad Enter too) finishes a tapped or locked dictation and pastes it, like the shortcut's second tap; Return is taken from the app in front only while a dictation is locked (macOS)",
     ),
     key(
+        "labs.app_tracking",
+        Kind::Bool,
+        "Labs: a dictation's cancel keys (Escape, Toggle's cancel shortcut) and Finish with Return's Return act on it only while the app it started in is in front; in any other app they are normal keys (macOS)",
+    ),
+    key(
         "labs.send_after_pasting",
         Kind::Bool,
         "Labs: press Return once after pasting a dictation finished with its shortcut (Hold's release, a locked press) or with Return, if the app that was in front when it started still is (macOS)",

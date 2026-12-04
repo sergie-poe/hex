@@ -198,6 +198,18 @@ impl Hotkeys {
             .any(|machine| machine.takes_escape(now))
     }
 
+    /// Labs › App tracking: arms or disarms every machine's cancel keys (the
+    /// cancel shortcut and Escape, held or hands-free) with the one decision
+    /// the tap policy is built from on the same pass: a disarmed machine
+    /// neither cancels on them nor claims them from the tap.
+    pub(super) fn arm_cancel(&mut self, armed: bool) {
+        for shortcut in Shortcut::all() {
+            if let Some(machine) = self.machine_mut(shortcut) {
+                machine.set_cancel_armed(armed);
+            }
+        }
+    }
+
     /// Labs › Finish with Return: arms or disarms Return as the finish key on
     /// every pass of the loop, and says whether the tap should keep it from
     /// the app in front.
@@ -208,7 +220,12 @@ impl Hotkeys {
     /// swallow and the finish. A programmatic (local API) dictation never
     /// arms it.
     pub(super) fn arm_finish(&mut self, armed: bool) -> bool {
-        let armed = armed && crate::labs::finish_with_return();
+        self.set_finish_armed(armed && crate::labs::finish_with_return())
+    }
+
+    /// Arms every machine's Return as given, and says whether the tap should
+    /// claim it: armed and a machine records hands-free.
+    pub(super) fn set_finish_armed(&mut self, armed: bool) -> bool {
         for shortcut in Shortcut::all() {
             if let Some(machine) = self.machine_mut(shortcut) {
                 machine.set_finish_armed(armed);

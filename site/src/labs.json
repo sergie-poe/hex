@@ -1090,6 +1090,17 @@
       ],
       "summary": "Hex presses Return after pasting, so a chat box sends the message, if you're still in the app where you started",
       "title": "Send after pasting"
+    },
+    {
+      "added": "2026-12-04",
+      "group": "shortcuts",
+      "groupTitle": "Shortcuts",
+      "id": "app-tracking",
+      "oses": [
+        "macos"
+      ],
+      "summary": "Escape and Return act on a dictation only in the app where you started it",
+      "title": "App tracking"
     }
   ]
 }

@@ -428,6 +428,9 @@ pub struct LabsSettings {
     /// A dictation finished with its shortcut or Return presses Return once
     /// after its paste, if the app it started in is still in front (macOS).
     pub send_after_pasting: bool,
+    /// Escape, Toggle's cancel key, and Return (Finish with Return) act on a
+    /// dictation only while the app it started in is in front (macOS).
+    pub app_tracking: bool,
     /// Every normal dictation is signed with `signature_text` on its own line
     /// at the end (every OS).
     pub signature: bool,
@@ -670,6 +673,7 @@ impl Default for LabsSettings {
             confirm_long_cancels: false,
             finish_with_return: false,
             send_after_pasting: false,
+            app_tracking: false,
             signature: false,
             signature_text: crate::dictation::signature::DEFAULT_TEXT.to_owned(),
             clipboard_phrase: false,

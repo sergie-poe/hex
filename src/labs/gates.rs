@@ -600,6 +600,14 @@ pub fn finish_with_return() -> bool {
     feature_on(Feature::FinishWithReturn)
 }
 
+/// Labs › App tracking: a dictation's cancel keys and Return act on it only
+/// while the app it started in is in front (macOS; read by the recognition
+/// loop on every pass that arms them, and as each capture starts).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn app_tracking() -> bool {
+    feature_on(Feature::AppTracking)
+}
+
 /// Labs › Send after pasting: a dictation finished with its shortcut or
 /// Return presses Return once after its paste (macOS; read as each capture
 /// starts and as the finished job is submitted).

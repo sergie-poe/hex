@@ -23,6 +23,7 @@ use crate::feedback::{self, Tone};
 use crate::parakeet::{DictationWorker, TranscriptionTarget, WorkerEvent};
 use crate::suppression::{DictationHotkey, DiscardCause, HotkeyAction, InputMonitor, TapPolicy};
 
+mod app_tracking;
 #[cfg(hex_capture)]
 pub(crate) mod cancelled_words;
 mod capture_actions;
@@ -1073,6 +1074,12 @@ pub fn listen(
         // Toggle's cancel key (and Caps Lock / extra rows' cancel keys) is
         // Hex's only while its recording runs. During a programmatic capture
         // the listener ignores every key, so the policy claims nothing.
+        //
+        // Labs › App tracking: while another app than the one the dictation
+        // started in is in front, none of its cancel keys and no Return is
+        // Hex's, so the machines and the tap policy below both leave them out.
+        let in_start_app = app_tracking::in_start_app(hotkeys.any_recording(), &dictation_worker);
+        hotkeys.arm_cancel(in_start_app);
         input_monitor.set_tap_policy(TapPolicy::for_listener(
             programmatic.is_some(),
             capture_escape,
@@ -1080,7 +1087,7 @@ pub fn listen(
             hotkeys.recording_cancel(),
             // Labs › Finish with Return: Return is Hex's only while a
             // dictation is locked.
-            hotkeys.arm_finish(programmatic.is_none()),
+            hotkeys.arm_finish(programmatic.is_none() && in_start_app),
         ));
         if received_worker_event {
             emit_engine_state(
@@ -1774,6 +1781,64 @@ mod tests {
         );
         assert!(!hotkeys.dictation.is_recording());
         assert!(!hotkeys.takes_escape(at(1_000)));
+    }
+
+    /// Labs › Finish with Return and App tracking cover an extra shortcut's
+    /// capture: its lock arms Return, Return finishes it, and a disarmed
+    /// cancel key (another app in front) cancels nothing until armed again.
+    #[test]
+    fn return_and_a_disarmed_escape_act_on_a_locked_extra() {
+        let base = CaptureInstant::from_nanos(150_000_000_000);
+        let at = |ms: u64| base + Duration::from_millis(ms);
+        let mut hotkeys = extra_hotkeys(
+            base,
+            modifier_hotkey(HotkeyModifiers::option()),
+            &[(
+                modifier_hotkey(HotkeyModifiers::control()),
+                ExtraDictationMode::HoldOrDoubleTap,
+            )],
+        );
+        const EXTRA0: Shortcut = Shortcut::Extra(0);
+        let flags = |hotkeys: &mut Hotkeys, flags: u64, ms: u64| {
+            hotkeys.process(InputEvent::Flags(flags), at(ms))
+        };
+        let key = |hotkeys: &mut Hotkeys, code: u16, down: bool, ms: u64| {
+            hotkeys.process(
+                InputEvent::Key {
+                    code,
+                    down,
+                    flags: 0,
+                },
+                at(ms),
+            )
+        };
+        flags(&mut hotkeys, CONTROL_KEY_MASK, 0);
+        flags(&mut hotkeys, 0, 80);
+        flags(&mut hotkeys, CONTROL_KEY_MASK, 180);
+        flags(&mut hotkeys, 0, 260);
+        assert!(hotkeys.recording_cancel().is_some());
+
+        // Another app in front: neither key reaches the extra's machine, and
+        // the tap claims neither.
+        hotkeys.arm_cancel(false);
+        assert!(!hotkeys.arm_finish(false));
+        assert!(hotkeys.recording_cancel().is_none());
+        assert!(key(&mut hotkeys, 53, true, 400).is_empty());
+        assert!(key(&mut hotkeys, 53, false, 420).is_empty());
+        assert!(key(&mut hotkeys, 36, true, 440).is_empty());
+        assert!(key(&mut hotkeys, 36, false, 460).is_empty());
+        assert!(hotkeys.any_recording());
+
+        // Back in the starting app: the cancel key is claimed again, and
+        // (armed machine by machine) Return finishes it like the second tap.
+        hotkeys.arm_cancel(true);
+        assert!(hotkeys.recording_cancel().is_some());
+        assert!(hotkeys.set_finish_armed(true));
+        assert_eq!(
+            key(&mut hotkeys, 36, true, 600),
+            [(EXTRA0, HotkeyAction::FinishShortcut)]
+        );
+        assert!(!hotkeys.any_recording());
     }
 
     fn caps_lock_hotkeys(

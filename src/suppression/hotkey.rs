@@ -263,6 +263,11 @@ pub struct DictationHotkey {
     /// When this machine's capture started, and a cancel press waiting for
     /// its second.
     cancel_confirm: crate::dictation::cancel_confirm::CancelConfirm,
+    /// The cancel keys (the cancel shortcut, Escape while held or hands-free)
+    /// are Hex's right now: the listener sets it with the tap policy. Always
+    /// true unless Labs › App tracking has the person in another app, where
+    /// they are the app's keys and this machine does not cancel on them.
+    cancel_armed: bool,
     /// Labs › Finish with Return is armed (the listener sets it with the
     /// tap's policy): a fresh Return finishes a locked recording. Unarmed,
     /// Return does nothing here.
@@ -321,6 +326,7 @@ impl DictationHotkey {
             hold_through_keys: HOLD_THROUGH_KEYS,
             confirm_long_cancels: CONFIRM_LONG_CANCELS,
             cancel_confirm: Default::default(),
+            cancel_armed: true,
             finish_armed: false,
             binding,
             cancel: None,
@@ -343,7 +349,7 @@ impl DictationHotkey {
     /// The cancel shortcut this machine acts on now: only while it records,
     /// in Toggle mode or as an extra row.
     pub fn recording_cancel(&self) -> Option<RuntimeHotkey> {
-        (self.is_recording() && (self.toggle || self.cancel_in_any_mode))
+        (self.cancel_armed && self.is_recording() && (self.toggle || self.cancel_in_any_mode))
             .then_some(self.cancel)
             .flatten()
     }
@@ -353,7 +359,8 @@ impl DictationHotkey {
     /// chord such as Option-Escape; a hands-free capture never takes it, as
     /// Escape there may be meant for the app in front (#786).
     fn escape_cancels_hold(&self, now: CaptureInstant) -> bool {
-        !self.toggle
+        self.cancel_armed
+            && !self.toggle
             && matches!(self.state, State::Recording { started_at, .. }
                 if now.duration_since(started_at) >= MINIMUM_HOLD_DURATION)
     }
@@ -361,7 +368,7 @@ impl DictationHotkey {
     /// Labs › Middle mouse dictation's cancel: Escape while this machine
     /// records hands-free, whichever input locked it.
     fn escape_cancels_locked(&self) -> bool {
-        self.escape_cancels_lock && self.is_locked()
+        self.cancel_armed && self.escape_cancels_lock && self.is_locked()
     }
 
     /// Whether the tap keeps Escape from the app in front at `now`: it
@@ -374,6 +381,9 @@ impl DictationHotkey {
     /// An Escape a recording machine saw and did nothing with, and why.
     fn log_ignored_escape(&self, now: CaptureInstant) {
         let reason = match self.state {
+            State::Recording { .. } | State::Locked if !self.cancel_armed => {
+                "another app is in front (Labs › App tracking)"
+            }
             State::Recording { .. } if self.toggle => "Toggle's cancel shortcut is another key",
             State::Recording { .. } => "before the hold threshold",
             State::Locked if self.toggle || self.cancel_in_any_mode => {
@@ -934,6 +944,7 @@ impl DictationHotkey {
         // shortcut takes its own in every trigger mode. The tap kept the key
         // from the app in front.
         if fresh_key_down
+            && self.cancel_armed
             && (self.toggle || self.cancel_in_any_mode)
             && self.is_recording()
             && let InputEvent::Key {

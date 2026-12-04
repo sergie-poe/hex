@@ -765,6 +765,8 @@ fn rows(ui: &Ui) -> Vec<Row> {
             rows.push(row(Feature::MiddleMouseDictation, Some(&MOUSE)));
             // The session tap swallows Return while a dictation is locked.
             rows.push(row(Feature::FinishWithReturn, Some(&KEYBOARD)));
+            // The same listener keeps cancel and Return to the starting app.
+            rows.push(row(Feature::AppTracking, Some(&KEYBOARD)));
             // macOS's paster presses Return itself once a finish has pasted.
             rows.push(row(Feature::SendAfterPasting, None));
             // Reads the text before the cursor through macOS Accessibility.
@@ -1142,6 +1144,7 @@ fn row_key(lab: Lab) -> &'static str {
         Feature::YoloMode => "lab-yolo-mode",
         Feature::FinishWithReturn => "lab-finish-with-return",
         Feature::SendAfterPasting => "lab-send-after-pasting",
+        Feature::AppTracking => "lab-app-tracking",
         Feature::ApiProcessing => "lab-api-processing",
         Feature::ApiTimestamps => "lab-api-timestamps",
         Feature::SpeakersOnly => "lab-speakers-only",

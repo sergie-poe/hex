@@ -13,6 +13,7 @@ use strings::TRANSLATIONS;
 
 mod agents;
 mod airpods_direct;
+mod app_tracking;
 mod bluetooth_warm;
 mod calls;
 mod chinese_output;
@@ -437,6 +438,7 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         .chain(confirm_cancel::TRANSLATIONS)
         .chain(middle_mouse::TRANSLATIONS)
         .chain(finish_return::TRANSLATIONS)
+        .chain(app_tracking::TRANSLATIONS)
         .chain(shortcut_paste::TRANSLATIONS)
         .chain(last_session::TRANSLATIONS)
         .chain(speaker_names::TRANSLATIONS)

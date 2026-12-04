@@ -20,6 +20,13 @@ pub(in crate::suppression) fn is_finish_key(code: u16, flags: u64) -> bool {
 const KEYPAD_ENTER_KEY_CODE: u16 = 76;
 
 impl DictationHotkey {
+    /// Arms or disarms the cancel keys for this machine (Labs › App tracking
+    /// disarms them while another app is in front). Disarmed, none of them
+    /// cancels it and the tap claims none, whatever the state.
+    pub fn set_cancel_armed(&mut self, armed: bool) {
+        self.cancel_armed = armed;
+    }
+
     /// Arms or disarms Labs › Finish with Return for this machine. Disarmed,
     /// Return never finishes it, whatever the state.
     pub fn set_finish_armed(&mut self, armed: bool) {
