@@ -830,6 +830,10 @@ fn rows(ui: &Ui) -> Vec<Row> {
             rows.push(row(Feature::MoreDictationShortcuts, Some(&KEYBOARD)));
             // The event tap times a held middle button.
             rows.push(row(Feature::MiddleMouseDictation, Some(&MOUSE)));
+            // The session tap swallows Return while a dictation is locked.
+            rows.push(row(Feature::FinishWithReturn, Some(&KEYBOARD)));
+            // macOS's paster presses Return itself once a finish has pasted.
+            rows.push(row(Feature::SendAfterPasting, None));
             // Reads the text before the cursor through macOS Accessibility.
             rows.push(row(Feature::SmartSpacing, None));
             // macOS's recorder reads each modifier key's side.

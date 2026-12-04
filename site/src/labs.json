@@ -1382,6 +1382,28 @@
       ],
       "summary": "Adds hex meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
       "title": "Import audio from the command line"
+    },
+    {
+      "added": "2026-12-04",
+      "group": "shortcuts",
+      "groupTitle": "Shortcuts",
+      "id": "finish-with-return",
+      "oses": [
+        "macos"
+      ],
+      "summary": "Return finishes a tapped or locked dictation and pastes it, like the shortcut's second tap",
+      "title": "Finish with Return"
+    },
+    {
+      "added": "2026-12-04",
+      "group": "output",
+      "groupTitle": "Output",
+      "id": "send-after-pasting",
+      "oses": [
+        "macos"
+      ],
+      "summary": "Hex presses Return after pasting, so a chat box sends the message, if you're still in the app where you started",
+      "title": "Send after pasting"
     }
   ]
 }

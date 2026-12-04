@@ -321,6 +321,8 @@ define_features! {
     MeetingPause => labs(meeting_pause), "meeting-pause", Meetings, Everyone, MACOS, 20261218;
     MeetingImportCli => labs(meeting_import_cli), "meeting-import-cli", Meetings, Everyone, MACOS, 20261218;
     KeyboardShortcuts => labs(keyboard_shortcuts), "keyboard-shortcuts", Shortcuts, Dev, EVERY, 20261218;
+    FinishWithReturn => labs(finish_with_return), "finish-with-return", Shortcuts, Everyone, MACOS, 20261204;
+    SendAfterPasting => labs(send_after_pasting), "send-after-pasting", Output, Everyone, MACOS, 20261204;
 }
 
 impl Feature {

@@ -22,6 +22,9 @@ pub enum HotkeyAction {
     ModelSwitch,
     /// Labs › Meeting shortcut: start or stop recording a meeting.
     Meeting,
+    /// Labs › Finish with Return: Return finished a locked recording, as the
+    /// shortcut's own press would (`Finish`).
+    FinishShortcut,
 }
 
 impl HotkeyAction {

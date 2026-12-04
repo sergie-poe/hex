@@ -105,6 +105,8 @@ fn finish_hands_free(
         raw,
         phrase,
         FinishTail::After(POST_RELEASE_TAIL),
+        // The words, not a press, finished it: nothing presses Return.
+        None,
     )
     .map(drop)
 }

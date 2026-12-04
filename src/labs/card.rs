@@ -104,6 +104,8 @@ impl Feature {
             Self::MeetingApiStatus => "Meeting status in the API",
             Self::ClipboardPhrase => "Clipboard phrase",
             Self::MeetingMicrophoneMute => "Mute the microphone while recording",
+            Self::FinishWithReturn => "Finish with Return",
+            Self::SendAfterPasting => "Send after pasting",
             Self::MeetingAudioSource => "Choose meeting audio",
             Self::MiddleMouseDictation => "Middle mouse dictation",
             Self::ScreenshotAutoClose => "Auto-close screenshot cards",
@@ -356,6 +358,12 @@ impl Feature {
             }
             Self::StopPhrase => {
                 "Say a phrase to finish a hands-free dictation. The phrase isn't added to the text."
+            }
+            Self::FinishWithReturn => {
+                "Return finishes a tapped or locked dictation and pastes it, like the shortcut's second tap"
+            }
+            Self::SendAfterPasting => {
+                "Hex presses Return after pasting, so a chat box sends the message, if you're still in the app where you started"
             }
             Self::HoldThroughKeys if cfg!(target_os = "windows") => {
                 "If a shortcut is made only of Ctrl, Alt, Shift, or the Windows key, with no letter or number key, pressing another key or clicking after the first second no longer ends the dictation. Let go to finish."

@@ -30,6 +30,7 @@ mod confirm_cancel;
 mod dictation_menu;
 mod dictation_mic;
 mod failures;
+mod finish_return;
 mod french;
 mod hide_unanswered_invites;
 mod history;
@@ -365,6 +366,7 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         meeting_shortcut::TRANSLATIONS,
         confirm_cancel::TRANSLATIONS,
         middle_mouse::TRANSLATIONS,
+        finish_return::TRANSLATIONS,
         shortcut_paste::TRANSLATIONS,
         paste_inspector::TRANSLATIONS,
         last_session::TRANSLATIONS,

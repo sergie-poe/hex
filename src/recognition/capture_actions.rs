@@ -49,6 +49,9 @@ pub(super) fn handle_hotkey_action(
             // Labs › Return to app: this paste goes back to the app in front
             // now, even if another one comes forward while the person talks.
             worker.remember_return_to_app();
+            // Labs › Send after pasting returns to the app this capture
+            // began in.
+            worker.remember_start_app();
             // Labs › Clean up what I say: the tagger's model downloads if
             // it is missing, and loads, while the person talks.
             crate::dictation::cleanup::prepare();
@@ -73,7 +76,9 @@ pub(super) fn handle_hotkey_action(
             events.dictation(DictationPhase::Started, "")?;
             emit_state(events, true, device)
         }
-        HotkeyAction::Finish | HotkeyAction::FinishNow => {
+        // Return finishes a locked dictation exactly as the shortcut's own
+        // press does, and either may be followed by Send after pasting.
+        HotkeyAction::Finish | HotkeyAction::FinishNow | HotkeyAction::FinishShortcut => {
             // The capture's own page, or none rather than the last
             // dictation's.
             let context = context.finish(events)?;
@@ -96,6 +101,7 @@ pub(super) fn handle_hotkey_action(
                 } else {
                     FinishTail::After(POST_RELEASE_TAIL)
                 },
+                worker.send_to(),
             )
             .map(drop)
         }
@@ -176,6 +182,7 @@ pub(super) fn finish_hotkey_dictation(
     raw: bool,
     stop_phrase: Option<String>,
     tail: FinishTail,
+    send_to: Option<i32>,
 ) -> Result<FinishResult> {
     if dictation.become_intentional(action_at)? && pressed_cold {
         feedback::play(Tone::DictationStart);
@@ -205,6 +212,7 @@ pub(super) fn finish_hotkey_dictation(
             events,
             indicator,
             stop_phrase,
+            send_to,
         )?,
         Some(print) => {
             let retain_diagnostics = !print.is_translation();
@@ -438,6 +446,8 @@ pub(super) fn control_dictation(
                 raw,
                 None,
                 FinishTail::After(POST_RELEASE_TAIL),
+                // `hex dictation stop` never sends: its caller decides.
+                None,
             )?;
             match finished {
                 FinishResult::Discarded | FinishResult::Silent if printing && !translating => {

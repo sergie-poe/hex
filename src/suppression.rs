@@ -309,6 +309,9 @@ pub enum TapPolicy {
         /// modifiers still down: a held capture under Labs › Cancel in any
         /// mode.
         cancel_by_key: bool,
+        /// Keep Return (and keypad Enter, with no modifier) from the app in
+        /// front: Labs › Finish with Return while a dictation is locked.
+        finish: bool,
     },
 }
 
@@ -326,20 +329,26 @@ impl TapPolicy {
         yolo_return_pending: bool,
         recording_cancel: Option<RuntimeHotkey>,
         held_cancel: Option<RuntimeHotkey>,
+        takes_finish: bool,
     ) -> Self {
         if programmatic {
             return Self::None;
         }
         let takes_escape = capture_escape || held_dictation_escape || yolo_return_pending;
-        if !takes_escape && recording_cancel.is_none() {
+        if !takes_escape && recording_cancel.is_none() && !takes_finish {
             Self::None
         } else {
             Self::Claim {
                 takes_escape,
                 cancel: recording_cancel,
                 cancel_by_key: held_cancel.is_some(),
+                finish: takes_finish,
             }
         }
+    }
+
+    pub fn takes_finish(self) -> bool {
+        matches!(self, Self::Claim { finish: true, .. })
     }
 
     pub fn takes_escape(self) -> bool {
@@ -944,6 +953,7 @@ unsafe extern "C" fn event_callback(
         .unwrap_or_else(|error| error.into_inner());
     hotkeys.cancel = policy.cancel();
     hotkeys.cancel_any_mode = policy.cancel_by_key();
+    suppression.takes_finish = policy.takes_finish();
     let suppress = suppression.process_all(input, hotkeys, delivered, policy.takes_escape());
     context.activity.observe(input, suppress);
     // A key Hex consumed (its shortcuts, Escape) was never the app's chord.
@@ -1291,6 +1301,10 @@ fn send_input(context: &EventTapContext, event: InputEvent, capture_at: CaptureI
 struct ShortcutSuppression {
     // Repeats and releases keep the original press's suppression decision.
     key_presses: HashMap<u16, bool>,
+    /// Labs › Finish with Return is armed: the tap sets it from its policy
+    /// before each decision, and a fresh Return press made while it is set is
+    /// kept from the app.
+    takes_finish: bool,
 }
 
 impl ShortcutSuppression {
@@ -1317,10 +1331,10 @@ impl ShortcutSuppression {
     }
 
     /// Whether the tap keeps `input` from the app in front: Hex's shortcuts,
-    /// Escape while Hex takes it, and `hotkeys.cancel`, which the caller
-    /// leaves set only while a recording runs. `hotkeys.cancel_any_mode` also
-    /// claims the cancel key by its key alone, for a held capture whose
-    /// trigger's modifiers are still down.
+    /// Escape while Hex takes it, `hotkeys.cancel`, which the caller leaves
+    /// set only while a recording runs, and Return while `takes_finish` is
+    /// set. `hotkeys.cancel_any_mode` also claims the cancel key by its key
+    /// alone, for a held capture whose trigger's modifiers are still down.
     fn process_all(
         &mut self,
         input: InputEvent,
@@ -1337,6 +1351,7 @@ impl ShortcutSuppression {
             } => *self.key_presses.entry(code).or_insert_with(|| {
                 delivered
                     && ((code == ESCAPE_KEY_CODE && takes_escape)
+                        || (self.takes_finish && hotkey::is_finish_key(code, flags))
                         || bindings
                             .iter()
                             .flatten()

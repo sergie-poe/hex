@@ -578,6 +578,11 @@ pub struct LabsSettings {
     /// field returns to its default.
     #[serde(deserialize_with = "deserialize_phrase")]
     pub stop_phrase_text: String,
+    /// Return finishes a locked dictation like the shortcut's second tap (macOS).
+    pub finish_with_return: bool,
+    /// A dictation finished with its shortcut or Return presses Return once
+    /// after its paste, if the app it started in is still in front (macOS).
+    pub send_after_pasting: bool,
     /// Every normal dictation is signed with `signature_text` on its own line
     /// at the end (every OS).
     pub signature: bool,
@@ -865,6 +870,8 @@ impl Default for LabsSettings {
             dictation_style_choice: DictationStyle::Polished,
             stop_phrase: false,
             stop_phrase_text: crate::dictation::stop_phrase::DEFAULT_PHRASE.to_owned(),
+            finish_with_return: false,
+            send_after_pasting: false,
             signature: false,
             signature_text: crate::dictation::signature::DEFAULT_TEXT.to_owned(),
             signature_same_line: false,

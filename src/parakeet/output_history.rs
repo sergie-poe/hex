@@ -11,6 +11,7 @@ use crate::dictation::modes::output::{
 /// `pending` for the output worker to press once its window ends.
 pub(super) fn deliver_completed(
     target: TranscriptionTarget,
+    send_to: Option<i32>,
     completed: CompletedTranscript,
     paste: &mut impl FnMut(&str, PasteMode, Option<&[f32]>) -> Result<String>,
     last_transcript: &mut Option<LastDictation>,
@@ -39,6 +40,7 @@ pub(super) fn deliver_completed(
     let mut adapter = MacOutputAdapter {
         target,
         return_to,
+        send_to,
         send_gate: timings.send_gate,
         paste_audio,
         paste,
@@ -79,6 +81,8 @@ pub(super) fn deliver_completed(
 struct MacOutputAdapter<'a, F> {
     target: TranscriptionTarget,
     return_to: Option<i32>,
+    /// Labs › Send after pasting: see [`super::send`].
+    send_to: Option<i32>,
     send_gate: Option<crate::dictation::yolo_mode::SendGate>,
     paste_audio: Option<Vec<f32>>,
     paste: &'a mut F,
@@ -142,6 +146,9 @@ impl<F: FnMut(&str, PasteMode, Option<&[f32]>) -> Result<String>> OutputAdapter
         let generation = crate::paste::paste_generation();
         let gate = self.send_gate.take().filter(|_| send);
         let sent = gate.is_some();
+        // Labs › Send after pasting presses its own Return, but never for a
+        // dictation YOLO mode sends: that one's Return is YOLO's.
+        let returned = !sent && super::send::after_paste(self.send_to, mode, &pasted, self.paste);
         match gate {
             Some(gate) => self.pending.schedule(PendingReturn::new(
                 gate,
@@ -149,6 +156,8 @@ impl<F: FnMut(&str, PasteMode, Option<&[f32]>) -> Result<String>> OutputAdapter
                 crate::dictation::context::frontmost_pid(),
                 (pasted, self.target, mode, generation),
             )),
+            // A message Return sent leaves no text to watch for corrections.
+            None if returned => {}
             None => correction_watch::watch_paste(&pasted, self.target, mode, false, generation),
         }
         Ok(InsertResult {

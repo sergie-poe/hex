@@ -217,6 +217,10 @@ struct JobControl {
     /// A printing stop's reply; dropping the job unanswered tells it the
     /// dictation was cancelled or failed.
     print: Mutex<Option<crate::control::PrintReply>>,
+    /// Labs › Send after pasting: the app (process ID) the dictation started
+    /// in, set only for one finished with its shortcut or Return. Once its
+    /// paste lands and that app is still in front, Return is pressed.
+    send_to: Option<i32>,
 }
 
 impl JobControl {
@@ -266,6 +270,9 @@ struct WorkerState {
     started_by_shortcut: bool,
     /// The hotkey capture's local OCR context, owned by this capture alone.
     ocr: Option<crate::dictation::ocr_capture::OcrCapture>,
+    /// The app in front when the capture now recording started, noted only
+    /// while a lab that needs it is on (`send.rs`).
+    start_app: Option<i32>,
 }
 
 impl WorkerState {
@@ -407,21 +414,7 @@ impl DictationWorker {
         context: ContextSnapshot,
         stop_phrase: Option<String>,
     ) -> Result<DictationJobId, &'static str> {
-        self.submit(clip, target, context, None, stop_phrase, None)
-    }
-
-    /// Like [`Self::transcribe`], for a shortcut capture released at
-    /// `released_at`: Labs › YOLO mode's Return counts its delay from there,
-    /// so a dictation that finished early sends early too.
-    pub fn transcribe_released(
-        &self,
-        clip: DictationClip,
-        target: TranscriptionTarget,
-        context: ContextSnapshot,
-        stop_phrase: Option<String>,
-        released_at: Instant,
-    ) -> Result<DictationJobId, &'static str> {
-        self.submit(clip, target, context, None, stop_phrase, Some(released_at))
+        self.submit(clip, target, context, None, stop_phrase, None, None)
     }
 
     /// Like a paste, but the transcript (processed unless `raw`) goes to
@@ -448,7 +441,7 @@ impl DictationWorker {
         } else {
             TranscriptionTarget::Print
         };
-        match self.submit(clip, target, context, Some(print), stop_phrase, None) {
+        match self.submit(clip, target, context, Some(print), stop_phrase, None, None) {
             Ok(job) => Ok(job),
             Err(error) => {
                 if let Some(id) = translation {
@@ -459,6 +452,7 @@ impl DictationWorker {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn submit(
         &self,
         mut clip: DictationClip,
@@ -467,6 +461,7 @@ impl DictationWorker {
         print: Option<crate::control::PrintReply>,
         stop_phrase: Option<String>,
         released_at: Option<Instant>,
+        send_to: Option<i32>,
     ) -> Result<DictationJobId, &'static str> {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         let job_id = DictationJobId(state.next_output_sequence()?);
@@ -490,6 +485,7 @@ impl DictationWorker {
         };
         let control = Arc::new(JobControl {
             print: Mutex::new(print),
+            send_to,
         });
         let (_, selection) = crate::app_settings::transcription_selection();
         let language = selection.language.clone();
@@ -1155,6 +1151,7 @@ fn finish_output(
             let result = result.and_then(|completed| {
                 output_history::deliver_completed(
                     target,
+                    control.send_to,
                     completed,
                     paste,
                     last_transcript,
@@ -1198,6 +1195,7 @@ mod output_history;
 use output_history::record_history;
 mod pending_return;
 use pending_return::PendingSend;
+mod send;
 
 pub(crate) fn default_model_path() -> Result<std::path::PathBuf> {
     model_path(&crate::transcription::models::definition(
@@ -1847,6 +1845,7 @@ mod tests {
             let (reply, printed) = crate::control::PrintReply::channel();
             let control = Arc::new(JobControl {
                 print: Mutex::new(Some(reply)),
+                send_to: None,
             });
             let mut last = Some(LastDictation::new("older".into(), false));
             let event = finish_output(
@@ -2086,6 +2085,7 @@ mod tests {
                 return_to: None,
                 started_by_shortcut: false,
                 ocr: None,
+                start_app: None,
             })),
             inference_worker: None,
             processor_workers: Vec::new(),

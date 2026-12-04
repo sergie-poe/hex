@@ -1138,6 +1138,9 @@ pub fn listen(
             crate::dictation::yolo_mode::return_pending(),
             hotkeys.recording_cancel(),
             hotkeys.held_cancel(),
+            // Labs › Finish with Return: Return is Hex's only while a
+            // dictation is locked.
+            hotkeys.arm_finish(programmatic.is_none()),
         ));
         if received_worker_event {
             emit_engine_state(
@@ -2061,15 +2064,27 @@ mod tests {
     fn a_capture_a_held_dictation_or_a_yolo_return_claims_escape() {
         // The capture picker would otherwise claim Escape that the listener
         // then ignores during a programmatic dictation.
-        assert!(!TapPolicy::for_listener(true, true, false, true, None, None).takes_escape());
-        assert!(!TapPolicy::for_listener(true, false, true, false, None, None).takes_escape());
-        assert!(TapPolicy::for_listener(false, true, false, false, None, None).takes_escape());
-        assert!(TapPolicy::for_listener(false, false, true, false, None, None).takes_escape());
+        assert!(
+            !TapPolicy::for_listener(true, true, false, true, None, None, false).takes_escape()
+        );
+        assert!(
+            !TapPolicy::for_listener(true, false, true, false, None, None, false).takes_escape()
+        );
+        assert!(
+            TapPolicy::for_listener(false, true, false, false, None, None, false).takes_escape()
+        );
+        assert!(
+            TapPolicy::for_listener(false, false, true, false, None, None, false).takes_escape()
+        );
         // A YOLO Return waiting to fire keeps the Escape that would cancel it
         // away from the app in front.
-        assert!(TapPolicy::for_listener(false, false, false, true, None, None).takes_escape());
+        assert!(
+            TapPolicy::for_listener(false, false, false, true, None, None, false).takes_escape()
+        );
         // A hands-free dictation never takes Escape from the app (#786).
-        assert!(!TapPolicy::for_listener(false, false, false, false, None, None).takes_escape());
+        assert!(
+            !TapPolicy::for_listener(false, false, false, false, None, None, false).takes_escape()
+        );
     }
 
     /// Escape dismisses a pending or visible translation only once its hold

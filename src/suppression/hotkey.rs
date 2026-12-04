@@ -5,6 +5,8 @@ use super::*;
 
 use crate::caps_lock_dictation::{CapsAction, CapsState, press_action};
 
+mod finish;
+pub(super) use finish::is_finish_key;
 #[derive(Debug)]
 enum State {
     Idle {
@@ -225,6 +227,10 @@ pub struct DictationHotkey {
     /// When this machine's capture started, and a cancel press waiting for
     /// its second.
     cancel_confirm: crate::dictation::cancel_confirm::CancelConfirm,
+    /// Labs › Finish with Return is armed (the listener sets it with the
+    /// tap's policy): a fresh Return finishes a locked recording. Unarmed,
+    /// Return does nothing here.
+    finish_armed: bool,
     binding: RuntimeHotkey,
     /// Toggle's cancel shortcut; `None` in Hold mode.
     cancel: Option<RuntimeHotkey>,
@@ -280,6 +286,7 @@ impl DictationHotkey {
             double_tap_modifiers: DOUBLE_TAP_MODIFIERS,
             hold_through_keys: HOLD_THROUGH_KEYS,
             cancel_confirm: Default::default(),
+            finish_armed: false,
             binding,
             cancel: None,
             ignore_before: None,
@@ -802,6 +809,7 @@ impl DictationHotkey {
                 HotkeyAction::Finish
                 | HotkeyAction::FinishNow
                 | HotkeyAction::Cancel
+                | HotkeyAction::FinishShortcut
                 | HotkeyAction::CancelShortcut
                 | HotkeyAction::Discard(_),
             ) => self.cancel_confirm.ended(),
@@ -1001,6 +1009,13 @@ impl DictationHotkey {
                 return Some(HotkeyAction::CancelShortcut);
             }
             self.log_ignored_escape(now);
+        }
+
+        // Labs › Finish with Return: after the cancel branches, so a cancel
+        // bound to Return wins.
+        if self.finishes_locked(event, fresh_key_down) {
+            self.state = State::Dirty;
+            return Some(HotkeyAction::FinishShortcut);
         }
 
         let ignored_because = binding_press
