@@ -5,6 +5,7 @@ use super::*;
 
 use crate::caps_lock_dictation::{CapsAction, CapsState, press_action};
 
+mod escape;
 mod finish;
 pub(super) use finish::is_finish_key;
 #[derive(Debug)]
@@ -227,6 +228,11 @@ pub struct DictationHotkey {
     /// When this machine's capture started, and a cancel press waiting for
     /// its second.
     cancel_confirm: crate::dictation::cancel_confirm::CancelConfirm,
+    /// The cancel keys (the cancel shortcut, Escape while held or hands-free)
+    /// are Hex's right now: the listener sets it with the tap policy. Always
+    /// true unless Labs › App tracking has the person in another app, where
+    /// they are the app's keys and this machine does not cancel on them.
+    cancel_armed: bool,
     /// Labs › Finish with Return is armed (the listener sets it with the
     /// tap's policy): a fresh Return finishes a locked recording. Unarmed,
     /// Return does nothing here.
@@ -286,6 +292,7 @@ impl DictationHotkey {
             double_tap_modifiers: DOUBLE_TAP_MODIFIERS,
             hold_through_keys: HOLD_THROUGH_KEYS,
             cancel_confirm: Default::default(),
+            cancel_armed: true,
             finish_armed: false,
             binding,
             cancel: None,
@@ -308,7 +315,7 @@ impl DictationHotkey {
     /// The cancel shortcut this machine acts on now: only while it records,
     /// in Toggle mode or as an extra row.
     pub fn recording_cancel(&self) -> Option<RuntimeHotkey> {
-        (self.is_recording() && (self.toggle || self.cancel_in_any_mode))
+        (self.cancel_armed && self.is_recording() && (self.toggle || self.cancel_in_any_mode))
             .then_some(self.cancel)
             .flatten()
     }
@@ -322,52 +329,6 @@ impl DictationHotkey {
                 && !self.toggle
                 && matches!(self.state, State::Recording { .. })
                 && cancel.key_code == Some(code))
-    }
-
-    /// Hold mode's cancel: Escape while the shortcut is still held, once the
-    /// hold threshold made the press Hex's. Earlier, Escape may belong to a
-    /// chord such as Option-Escape; a hands-free capture never takes it, as
-    /// Escape there may be meant for the app in front (#786).
-    fn escape_cancels_hold(&self, now: CaptureInstant) -> bool {
-        !self.toggle
-            && matches!(self.state, State::Recording { started_at, .. }
-                if now.duration_since(started_at) >= MINIMUM_HOLD_DURATION)
-    }
-
-    /// Labs › Middle mouse dictation's cancel: Escape while this machine
-    /// records hands-free, whichever input locked it.
-    fn escape_cancels_locked(&self) -> bool {
-        self.escape_cancels_lock && self.is_locked()
-    }
-
-    /// Whether the tap keeps Escape from the app in front at `now`: it
-    /// cancels this machine's held capture, or its hands-free one while
-    /// Labs › Middle mouse dictation is on.
-    pub fn takes_escape(&self, now: CaptureInstant) -> bool {
-        self.escape_cancels_hold(now) || self.escape_cancels_locked()
-    }
-
-    /// An Escape a recording machine saw and did nothing with, and why.
-    fn log_ignored_escape(&self, now: CaptureInstant) {
-        let reason = match self.state {
-            State::Recording { .. } if self.toggle => "Toggle's cancel shortcut is another key",
-            State::Recording { .. } => "before the hold threshold",
-            State::Locked if self.toggle || self.cancel_in_any_mode => {
-                "the cancel shortcut is another key"
-            }
-            State::Locked => "a hands-free capture in Hold mode has no cancel",
-            _ => return,
-        };
-        let after_press_ms = match self.state {
-            State::Recording { started_at, .. } => Some(signed_ms(now, started_at)),
-            _ => None,
-        };
-        tracing::info!(
-            shortcut = "dictation",
-            reason,
-            after_press_ms,
-            "Escape ignored while recording"
-        );
     }
 
     /// Whether a double-tap gesture is in flight and still waiting for its
@@ -453,9 +414,11 @@ impl DictationHotkey {
     }
 
     /// The cancel shortcut a held capture takes by its key alone, for the tap
-    /// to keep from the app in front.
+    /// to keep from the app in front. None while Labs › App tracking has
+    /// disarmed it: the key is then the other app's.
     pub fn held_cancel(&self) -> Option<RuntimeHotkey> {
-        (self.cancel_by_key_while_held
+        (self.cancel_armed
+            && self.cancel_by_key_while_held
             && !self.toggle
             && matches!(self.state, State::Recording { .. }))
         .then_some(self.cancel)
@@ -965,6 +928,7 @@ impl DictationHotkey {
         // shortcut takes its own in every trigger mode. The tap kept the key
         // from the app in front.
         if fresh_key_down
+            && self.cancel_armed
             && (self.toggle || self.cancel_in_any_mode)
             && self.is_recording()
             && let InputEvent::Key {

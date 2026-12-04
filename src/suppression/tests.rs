@@ -3080,6 +3080,40 @@ fn custom_cancel_while_held() -> InputEvent {
     }
 }
 
+/// Labs › App tracking with Labs › Cancel in any mode: while another app is
+/// in front, a held capture neither claims its cancel key from that app nor
+/// cancels on it; back in the starting app, both return.
+#[test]
+fn a_disarmed_held_capture_leaves_its_cancel_key_to_the_other_app() {
+    let now = capture_time();
+    let ms = |millis| now + Duration::from_millis(millis);
+    let mut hotkey = DictationHotkey::with_binding(false, now, true, shift_space_binding());
+    hotkey.set_cancel(Some(custom_cancel()));
+    hotkey.set_cancel_in_any_mode(true);
+    assert_eq!(
+        hotkey.process(shift_space_event(true), ms(0)),
+        Some(HotkeyAction::Start)
+    );
+    hotkey.set_cancel_armed(false);
+    assert_eq!(hotkey.held_cancel(), None);
+    assert_eq!(hotkey.recording_cancel(), None);
+    assert_eq!(hotkey.process(custom_cancel_while_held(), ms(600)), None);
+    assert!(hotkey.is_recording());
+    let custom_cancel_up = InputEvent::Key {
+        code: CANCEL_KEY_CODE,
+        down: false,
+        flags: FUNCTION_KEY_MASK | SHIFT_KEY_MASK,
+    };
+    assert_eq!(hotkey.process(custom_cancel_up, ms(650)), None);
+
+    hotkey.set_cancel_armed(true);
+    assert_eq!(hotkey.held_cancel(), Some(custom_cancel()));
+    assert_eq!(
+        hotkey.process(custom_cancel_while_held(), ms(700)),
+        Some(HotkeyAction::CancelShortcut)
+    );
+}
+
 /// A cancel shortcut the person recorded (F13 here) cancels their recording
 /// in every trigger mode, once Labs › Cancel in any mode arms it there, and
 /// Escape keeps cancelling a held Hold capture.
@@ -3196,6 +3230,126 @@ fn a_hold_recording_without_cancel_any_mode_ignores_the_saved_cancel_key() {
         ),
         Some(HotkeyAction::CancelShortcut),
         "Escape still cancels a held capture past the threshold"
+    );
+}
+
+/// Labs › App tracking: a disarmed cancel shortcut (the person is in another
+/// app) does not cancel the recording, locked or held; armed again, the same
+/// recording answers it.
+#[test]
+fn a_disarmed_cancel_shortcut_cancels_nothing() {
+    let now = capture_time();
+    let ms = |ms| now + Duration::from_millis(ms);
+    let escape = |down| key(ESCAPE_KEY_CODE, down, NO_FLAGS);
+    let mut hotkey = DictationHotkey::with_binding(false, now, true, shift_space_binding());
+    hotkey.set_toggle(true);
+    hotkey.set_cancel(Some(HotkeyBinding::cancel_default().runtime()));
+
+    // Held: disarmed Escape is nothing, and the tap claims no cancel key.
+    hotkey.process(shift_space_event(true), now);
+    assert!(hotkey.recording_cancel().is_some());
+    hotkey.set_cancel_armed(false);
+    assert!(hotkey.recording_cancel().is_none());
+    assert_eq!(hotkey.process(escape(true), ms(300)), None);
+    assert_eq!(hotkey.process(escape(false), ms(320)), None);
+    assert!(hotkey.is_recording());
+
+    // Locked: still nothing, and the recording goes on.
+    hotkey.process(shift_space_event(false), ms(400));
+    assert!(hotkey.is_locked());
+    assert_eq!(hotkey.process(escape(true), ms(1_000)), None);
+    assert_eq!(hotkey.process(escape(false), ms(1_020)), None);
+    assert!(hotkey.is_locked());
+
+    // Back in the app it started in: Escape cancels it.
+    hotkey.set_cancel_armed(true);
+    assert_eq!(
+        hotkey.process(escape(true), ms(2_000)),
+        Some(HotkeyAction::CancelShortcut)
+    );
+    assert!(!hotkey.is_recording());
+}
+
+/// Labs › App tracking also covers Hold mode's Escape (#1817) and Labs ›
+/// Middle mouse dictation's: disarmed, neither is taken from the app or
+/// cancels, and confirm-long-cancels is never asked.
+#[test]
+fn a_disarmed_escape_cancels_neither_a_held_nor_a_hands_free_capture() {
+    let now = capture_time();
+    let ms = |offset| now + Duration::from_millis(offset);
+    let escape = |down| option_key(ESCAPE_KEY_CODE, down, OPTION_KEY_MASK);
+
+    let mut hotkey = test_hotkey(false, now);
+    hotkey.process(InputEvent::Flags(OPTION_KEY_MASK), now);
+    assert!(hotkey.takes_escape(ms(1_000)));
+    hotkey.set_cancel_armed(false);
+    assert!(!hotkey.takes_escape(ms(1_000)));
+    assert_eq!(hotkey.process(escape(true), ms(1_200)), None);
+    assert_eq!(hotkey.process(escape(false), ms(1_250)), None);
+    assert!(hotkey.is_recording());
+    hotkey.set_cancel_armed(true);
+    assert!(hotkey.takes_escape(ms(1_300)));
+    assert_eq!(
+        hotkey.process(escape(true), ms(1_400)),
+        Some(HotkeyAction::CancelShortcut)
+    );
+
+    // Middle mouse dictation's hands-free Escape.
+    let mut hotkey =
+        DictationHotkey::new(now, false, crate::app_settings::RuntimeHotkey::default());
+    hotkey.set_escape_cancels_lock(true);
+    assert!(hotkey.lock());
+    assert!(hotkey.takes_escape(now));
+    hotkey.set_cancel_armed(false);
+    assert!(!hotkey.takes_escape(now));
+    assert_eq!(
+        hotkey.process(key(ESCAPE_KEY_CODE, true, NO_FLAGS), now),
+        None
+    );
+    assert!(hotkey.is_locked());
+    hotkey.process(key(ESCAPE_KEY_CODE, false, NO_FLAGS), ms(100));
+    hotkey.set_cancel_armed(true);
+    assert_eq!(
+        hotkey.process(key(ESCAPE_KEY_CODE, true, NO_FLAGS), ms(500)),
+        Some(HotkeyAction::CancelShortcut)
+    );
+}
+
+/// Labs › App tracking and long-cancel confirmation: a first press made
+/// while another app is in front neither asks nor counts as the first press.
+#[test]
+fn a_disarmed_cancel_press_does_not_ask_for_confirmation() {
+    let now = capture_time();
+    let mut hotkey = DictationHotkey::with_binding(false, now, true, shift_space_binding());
+    hotkey.set_toggle(true);
+    hotkey.set_cancel(Some(HotkeyBinding::cancel_default().runtime()));
+    hotkey.process(shift_space_event(true), now);
+    hotkey.process(shift_space_event(false), now + Duration::from_millis(60));
+    let Some(started) = std::time::Instant::now()
+        .checked_sub(crate::dictation::cancel_confirm::LONG_RECORDING + Duration::from_secs(1))
+    else {
+        return;
+    };
+    hotkey.cancel_confirm.started(started);
+    let escape = key(ESCAPE_KEY_CODE, true, NO_FLAGS);
+    hotkey.set_cancel_armed(false);
+    assert_eq!(
+        hotkey.process(escape, now + Duration::from_millis(500)),
+        None
+    );
+    hotkey.set_cancel_armed(true);
+    // The disarmed press was nobody's first press: this one asks.
+    let release = key(ESCAPE_KEY_CODE, false, NO_FLAGS);
+    hotkey.process(release, now + Duration::from_millis(600));
+    assert_eq!(
+        hotkey.process(escape, now + Duration::from_millis(900)),
+        None
+    );
+    assert!(hotkey.is_locked());
+    hotkey.process(release, now + Duration::from_millis(1_000));
+    assert_eq!(
+        hotkey.process(escape, now + Duration::from_millis(1_300)),
+        Some(HotkeyAction::CancelShortcut)
     );
 }
 

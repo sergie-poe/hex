@@ -9,10 +9,10 @@ use super::*;
 impl DictationWorker {
     /// A capture starts: notes the app in front while a lab that compares
     /// later with where the dictation began is on (Send after pasting returns
-    /// there). Read here, once per start, so nothing asks macOS with every
-    /// such lab off.
+    /// there; App tracking compares it with the app in front). Read here,
+    /// once per start, so nothing asks macOS with every such lab off.
     pub fn remember_start_app(&self) {
-        let start_app = crate::labs::send_after_pasting()
+        let start_app = (crate::labs::send_after_pasting() || crate::labs::app_tracking())
             .then(crate::dictation::context::frontmost_pid)
             .flatten();
         self.state

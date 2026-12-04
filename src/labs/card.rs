@@ -106,6 +106,7 @@ impl Feature {
             Self::MeetingMicrophoneMute => "Mute the microphone while recording",
             Self::FinishWithReturn => "Finish with Return",
             Self::SendAfterPasting => "Send after pasting",
+            Self::AppTracking => "App tracking",
             Self::MeetingAudioSource => "Choose meeting audio",
             Self::MiddleMouseDictation => "Middle mouse dictation",
             Self::ScreenshotAutoClose => "Auto-close screenshot cards",
@@ -361,6 +362,9 @@ impl Feature {
             }
             Self::FinishWithReturn => {
                 "Return finishes a tapped or locked dictation and pastes it, like the shortcut's second tap"
+            }
+            Self::AppTracking => {
+                "Escape and Return act on a dictation only in the app where you started it"
             }
             Self::SendAfterPasting => {
                 "Hex presses Return after pasting, so a chat box sends the message, if you're still in the app where you started"

@@ -323,6 +323,7 @@ define_features! {
     KeyboardShortcuts => labs(keyboard_shortcuts), "keyboard-shortcuts", Shortcuts, Dev, EVERY, 20261218;
     FinishWithReturn => labs(finish_with_return), "finish-with-return", Shortcuts, Everyone, MACOS, 20261204;
     SendAfterPasting => labs(send_after_pasting), "send-after-pasting", Output, Everyone, MACOS, 20261204;
+    AppTracking => labs(app_tracking), "app-tracking", Shortcuts, Everyone, MACOS, 20261204;
 }
 
 impl Feature {

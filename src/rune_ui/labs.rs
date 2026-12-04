@@ -832,6 +832,8 @@ fn rows(ui: &Ui) -> Vec<Row> {
             rows.push(row(Feature::MiddleMouseDictation, Some(&MOUSE)));
             // The session tap swallows Return while a dictation is locked.
             rows.push(row(Feature::FinishWithReturn, Some(&KEYBOARD)));
+            // The same listener keeps cancel and Return to the starting app.
+            rows.push(row(Feature::AppTracking, Some(&KEYBOARD)));
             // macOS's paster presses Return itself once a finish has pasted.
             rows.push(row(Feature::SendAfterPasting, None));
             // Reads the text before the cursor through macOS Accessibility.

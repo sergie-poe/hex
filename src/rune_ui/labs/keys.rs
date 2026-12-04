@@ -89,6 +89,7 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::YoloMode => "lab-yolo-mode",
         Feature::FinishWithReturn => "lab-finish-with-return",
         Feature::SendAfterPasting => "lab-send-after-pasting",
+        Feature::AppTracking => "lab-app-tracking",
         Feature::ApiProcessing => "lab-api-processing",
         Feature::ApiTimestamps => "lab-api-timestamps",
         Feature::SpeakersOnly => "lab-speakers-only",

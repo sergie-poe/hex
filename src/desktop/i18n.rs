@@ -15,6 +15,7 @@ mod agent_card;
 mod agents;
 mod airpods_direct;
 mod airpods_stereo;
+mod app_tracking;
 mod backup_microphone;
 mod bluetooth_warm;
 mod calls;
@@ -367,6 +368,7 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         confirm_cancel::TRANSLATIONS,
         middle_mouse::TRANSLATIONS,
         finish_return::TRANSLATIONS,
+        app_tracking::TRANSLATIONS,
         shortcut_paste::TRANSLATIONS,
         paste_inspector::TRANSLATIONS,
         last_session::TRANSLATIONS,
