@@ -98,6 +98,8 @@ impl Feature {
             Self::ClipboardPhrase => "Clipboard phrase",
             Self::MeetingMicrophoneMute => "Mute the microphone while recording",
             Self::ConfirmLongCancels => "Confirm long cancels",
+            Self::FinishWithReturn => "Finish with Return",
+            Self::SendAfterPasting => "Send after pasting",
             Self::MeetingIndicatorDisplay => "Indicator on any display",
             Self::MeetingAudioSource => "Choose meeting audio",
             Self::MiddleMouseDictation => "Middle mouse dictation",
@@ -313,6 +315,12 @@ impl Feature {
             }
             Self::StopPhrase => {
                 "Say a phrase to finish a hands-free dictation; the phrase isn't added to the text"
+            }
+            Self::FinishWithReturn => {
+                "Return finishes a tapped or locked dictation and pastes it, like the shortcut's second tap"
+            }
+            Self::SendAfterPasting => {
+                "Hex presses Return after pasting, so a chat box sends the message, if you're still in the app where you started"
             }
             Self::ConfirmLongCancels => {
                 "After 10 seconds, cancelling a dictation takes two presses, so one slip keeps your words"

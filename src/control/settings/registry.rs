@@ -925,6 +925,16 @@ pub(super) const KEYS: &[Key] = &[
          recording and asks for a second within 3 seconds",
     ),
     key(
+        "labs.finish_with_return",
+        Kind::Bool,
+        "Labs: Return (no modifiers; keypad Enter too) finishes a tapped or locked dictation and pastes it, like the shortcut's second tap; Return is taken from the app in front only while a dictation is locked (macOS)",
+    ),
+    key(
+        "labs.send_after_pasting",
+        Kind::Bool,
+        "Labs: press Return once after pasting a dictation finished with its shortcut (Hold's release, a locked press) or with Return, if the app that was in front when it started still is (macOS)",
+    ),
+    key(
         "labs.stop_phrase_text",
         Kind::Text,
         "Labs: the phrase that finishes a hands-free dictation, at least two words and six \

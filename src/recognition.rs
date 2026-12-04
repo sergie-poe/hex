@@ -1078,6 +1078,9 @@ pub fn listen(
             capture_escape,
             hotkeys.takes_escape(CaptureInstant::now()),
             hotkeys.recording_cancel(),
+            // Labs › Finish with Return: Return is Hex's only while a
+            // dictation is locked.
+            hotkeys.arm_finish(programmatic.is_none()),
         ));
         if received_worker_event {
             emit_engine_state(
@@ -2053,12 +2056,12 @@ mod tests {
     fn a_capture_or_a_held_dictation_claims_escape() {
         // The capture picker would otherwise claim Escape that the listener
         // then ignores during a programmatic dictation.
-        assert!(!TapPolicy::for_listener(true, true, false, None).takes_escape());
-        assert!(!TapPolicy::for_listener(true, false, true, None).takes_escape());
-        assert!(TapPolicy::for_listener(false, true, false, None).takes_escape());
-        assert!(TapPolicy::for_listener(false, false, true, None).takes_escape());
+        assert!(!TapPolicy::for_listener(true, true, false, None, false).takes_escape());
+        assert!(!TapPolicy::for_listener(true, false, true, None, false).takes_escape());
+        assert!(TapPolicy::for_listener(false, true, false, None, false).takes_escape());
+        assert!(TapPolicy::for_listener(false, false, true, None, false).takes_escape());
         // A hands-free dictation never takes Escape from the app (#786).
-        assert!(!TapPolicy::for_listener(false, false, false, None).takes_escape());
+        assert!(!TapPolicy::for_listener(false, false, false, None, false).takes_escape());
     }
 
     #[test]

@@ -207,6 +207,12 @@ impl Feature {
             Self::StopPhrase => {
                 "Say a phrase at the end of a hands-free dictation to finish it; the phrase never reaches the pasted text"
             }
+            Self::FinishWithReturn => {
+                "While a dictation records hands-free (a Toggle press released, a double-tap lock, Caps Lock dictation, an extra shortcut, or `hex dictation start`), plain Return or keypad Enter with no modifier finishes it and pastes, exactly like the shortcut's own finishing press, and the app in front never sees the key. Shift, Command, Option, or Control with Return pass through, and a cancel shortcut bound to Return still cancels. While you hold a shortcut, Return keeps its other meanings (macOS)"
+            }
+            Self::SendAfterPasting => {
+                "After a dictation finished with its shortcut (Hold's release, a locked press) or with Return pastes, Hex presses Return once, but only if the app the dictation started in is still in front. Copy-only, empty, `hex dictation stop`, and local API dictations never send, and a dictation Labs › YOLO mode sends is never sent twice. The next dictation isn't joined onto the sent message (macOS)"
+            }
             Self::ConfirmLongCancels => {
                 "Once a dictation has recorded for 10 seconds, the first press of its cancel shortcut keeps recording and asks, beside the HUD, for a second press; a second press within 3 seconds throws the dictation away. A shorter dictation still cancels at once"
             }

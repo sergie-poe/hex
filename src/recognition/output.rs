@@ -100,6 +100,7 @@ pub(super) fn finish_dictation(
     events: &mut EventLog,
     indicator: DictationSink<'_>,
     stop_phrase: Option<String>,
+    send_to: Option<i32>,
 ) -> Result<FinishResult> {
     finish_dictation_with(
         capture,
@@ -111,7 +112,7 @@ pub(super) fn finish_dictation(
                 TranscriptionTarget::RawPaste if salvaged => TranscriptionTarget::RawCopyOnlyPaste,
                 target => target,
             };
-            worker.transcribe(clip, target, context.clone(), stop_phrase)
+            worker.transcribe_then_send(clip, target, context.clone(), stop_phrase, send_to)
         },
         device,
         events,

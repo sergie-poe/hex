@@ -258,6 +258,9 @@ impl Paster {
             self.settle.wait();
             let bundle_id = crate::dictation::context::frontmost_bundle_id();
             keyboard::post_return_paced(super::pacing::return_gap(bundle_id.as_deref()))?;
+            // A sent message ends what the next dictation could join onto
+            // (YOLO's `Send` paste has cleared it already).
+            self.continuation.clear();
             return Ok(String::new());
         }
         self.insert_text(text, mode, None)

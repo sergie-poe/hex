@@ -592,6 +592,22 @@ pub fn confirm_long_cancels() -> bool {
     feature_on(Feature::ConfirmLongCancels)
 }
 
+/// Labs › Finish with Return: Return finishes a locked dictation like the
+/// shortcut's second tap (macOS; read by the recognition loop each time it
+/// arms the session tap).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn finish_with_return() -> bool {
+    feature_on(Feature::FinishWithReturn)
+}
+
+/// Labs › Send after pasting: a dictation finished with its shortcut or
+/// Return presses Return once after its paste (macOS; read as each capture
+/// starts and as the finished job is submitted).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn send_after_pasting() -> bool {
+    feature_on(Feature::SendAfterPasting)
+}
+
 /// Labs › Stop phrase: a spoken phrase at the end of a hands-free dictation
 /// finishes it as if the shortcut were pressed again (read as each hands-free
 /// capture starts). The partials it matches are produced while this or Live

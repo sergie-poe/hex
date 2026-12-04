@@ -262,6 +262,8 @@ define_features! {
     MeetAppSpeakerNames => labs(meet_app_speaker_names), "meet-app-speaker-names", Meetings, Everyone, WINDOWS, 20261203;
     KeepBluetoothMicWarm => labs(keep_bluetooth_mic_warm), "keep-bluetooth-mic-warm", Dictation, Everyone, MACOS, 20261203;
     AirPodsDirectCapture => labs(airpods_direct_capture), "airpods-direct-capture", Dictation, Everyone, LINUX, 20261203;
+    FinishWithReturn => labs(finish_with_return), "finish-with-return", Shortcuts, Everyone, MACOS, 20261204;
+    SendAfterPasting => labs(send_after_pasting), "send-after-pasting", Output, Everyone, MACOS, 20261204;
 }
 
 impl Feature {

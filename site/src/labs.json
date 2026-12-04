@@ -1068,6 +1068,28 @@
       ],
       "summary": "Use your AirPods microphone directly over Bluetooth without switching headphones into call-quality audio.",
       "title": "AirPods direct microphone"
+    },
+    {
+      "added": "2026-12-04",
+      "group": "shortcuts",
+      "groupTitle": "Shortcuts",
+      "id": "finish-with-return",
+      "oses": [
+        "macos"
+      ],
+      "summary": "Return finishes a tapped or locked dictation and pastes it, like the shortcut's second tap",
+      "title": "Finish with Return"
+    },
+    {
+      "added": "2026-12-04",
+      "group": "output",
+      "groupTitle": "Output",
+      "id": "send-after-pasting",
+      "oses": [
+        "macos"
+      ],
+      "summary": "Hex presses Return after pasting, so a chat box sends the message, if you're still in the app where you started",
+      "title": "Send after pasting"
     }
   ]
 }

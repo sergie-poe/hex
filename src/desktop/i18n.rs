@@ -23,6 +23,7 @@ mod clock;
 mod confirm_cancel;
 mod dictation_menu;
 mod failures;
+mod finish_return;
 mod french;
 mod history;
 mod hud_height;
@@ -435,6 +436,7 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         .chain(meeting_shortcut::TRANSLATIONS)
         .chain(confirm_cancel::TRANSLATIONS)
         .chain(middle_mouse::TRANSLATIONS)
+        .chain(finish_return::TRANSLATIONS)
         .chain(shortcut_paste::TRANSLATIONS)
         .chain(last_session::TRANSLATIONS)
         .chain(speaker_names::TRANSLATIONS)

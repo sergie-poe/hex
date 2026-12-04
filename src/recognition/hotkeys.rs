@@ -198,6 +198,28 @@ impl Hotkeys {
             .any(|machine| machine.takes_escape(now))
     }
 
+    /// Labs › Finish with Return: arms or disarms Return as the finish key on
+    /// every pass of the loop, and says whether the tap should keep it from
+    /// the app in front.
+    ///
+    /// `armed` is the one decision for both halves: the machines act on
+    /// Return only when armed, and the tap swallows it only when armed and a
+    /// capture is locked, so a condition that disarms it stops both the
+    /// swallow and the finish. A programmatic (local API) dictation never
+    /// arms it.
+    pub(super) fn arm_finish(&mut self, armed: bool) -> bool {
+        let armed = armed && crate::labs::finish_with_return();
+        for shortcut in Shortcut::all() {
+            if let Some(machine) = self.machine_mut(shortcut) {
+                machine.set_finish_armed(armed);
+            }
+        }
+        armed
+            && Shortcut::all()
+                .filter_map(|shortcut| self.machine(shortcut))
+                .any(DictationHotkey::is_locked)
+    }
+
     pub(super) fn suppresses_recognition(&self) -> bool {
         Shortcut::all()
             .filter_map(|shortcut| self.machine(shortcut))
@@ -468,7 +490,7 @@ impl Hotkeys {
             return (false, None);
         };
         match action {
-            HotkeyAction::Finish => (active.raw, active.print),
+            HotkeyAction::Finish | HotkeyAction::FinishShortcut => (active.raw, active.print),
             HotkeyAction::Discard(_) => {
                 if let Some(print) = active.print {
                     print.send(PrintedTranscript::NoSpeech);
@@ -796,5 +818,25 @@ mod tests {
             hotkeys.resolve_action(Shortcut::Dictation, HotkeyAction::Finish),
             (false, None)
         );
+    }
+
+    /// Labs › Finish with Return ends a recording as the shortcut's own
+    /// finishing press does: the capture's raw mode and print reply follow.
+    #[test]
+    fn return_finishes_a_capture_with_its_raw_mode_and_print_reply() {
+        let mut hotkeys = hotkeys();
+        hotkeys.begin_capture(Shortcut::Raw, true);
+        let (raw, print) = hotkeys.resolve_action(Shortcut::Raw, HotkeyAction::FinishShortcut);
+        assert!(raw, "the raw shortcut's capture stays raw");
+        assert!(print.is_none());
+        assert!(hotkeys.active.is_none());
+
+        hotkeys.begin_capture(Shortcut::Dictation, false);
+        let (start, _printed) = PrintReply::channel();
+        hotkeys.keep_print(start);
+        let (raw, print) =
+            hotkeys.resolve_action(Shortcut::Dictation, HotkeyAction::FinishShortcut);
+        assert!(!raw);
+        assert!(print.is_some(), "Return answers a print-only recording");
     }
 }

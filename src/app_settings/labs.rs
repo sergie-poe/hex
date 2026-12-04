@@ -423,6 +423,11 @@ pub struct LabsSettings {
     /// Once a dictation has recorded for 10 seconds, its cancel shortcut asks
     /// for a second press before it throws the recording away (#2837).
     pub confirm_long_cancels: bool,
+    /// Return finishes a locked dictation like the shortcut's second tap (macOS).
+    pub finish_with_return: bool,
+    /// A dictation finished with its shortcut or Return presses Return once
+    /// after its paste, if the app it started in is still in front (macOS).
+    pub send_after_pasting: bool,
     /// Every normal dictation is signed with `signature_text` on its own line
     /// at the end (every OS).
     pub signature: bool,
@@ -663,6 +668,8 @@ impl Default for LabsSettings {
             stop_phrase: false,
             stop_phrase_text: crate::dictation::stop_phrase::DEFAULT_PHRASE.to_owned(),
             confirm_long_cancels: false,
+            finish_with_return: false,
+            send_after_pasting: false,
             signature: false,
             signature_text: crate::dictation::signature::DEFAULT_TEXT.to_owned(),
             clipboard_phrase: false,

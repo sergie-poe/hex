@@ -763,6 +763,10 @@ fn rows(ui: &Ui) -> Vec<Row> {
             rows.push(row(Feature::MoreDictationShortcuts, Some(&KEYBOARD)));
             // The event tap times a held middle button.
             rows.push(row(Feature::MiddleMouseDictation, Some(&MOUSE)));
+            // The session tap swallows Return while a dictation is locked.
+            rows.push(row(Feature::FinishWithReturn, Some(&KEYBOARD)));
+            // macOS's paster presses Return itself once a finish has pasted.
+            rows.push(row(Feature::SendAfterPasting, None));
             // Reads the text before the cursor through macOS Accessibility.
             rows.push(row(Feature::SmartSpacing, None));
             // macOS's recorder reads each modifier key's side.
@@ -1136,6 +1140,8 @@ fn row_key(lab: Lab) -> &'static str {
         Feature::AnnotateArrowSuggestions => "lab-annotate-arrow-suggestions",
         Feature::OpenCodeInWsl => "lab-opencode-in-wsl",
         Feature::YoloMode => "lab-yolo-mode",
+        Feature::FinishWithReturn => "lab-finish-with-return",
+        Feature::SendAfterPasting => "lab-send-after-pasting",
         Feature::ApiProcessing => "lab-api-processing",
         Feature::ApiTimestamps => "lab-api-timestamps",
         Feature::SpeakersOnly => "lab-speakers-only",

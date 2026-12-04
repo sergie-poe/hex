@@ -44,6 +44,9 @@ pub(super) fn handle_hotkey_action(
             // Labs › Return to app: this paste goes back to the app in front
             // now, even if another one comes forward while the person talks.
             worker.remember_return_to_app();
+            // Labs › Send after pasting returns to the app this capture
+            // began in.
+            worker.remember_start_app();
             // Labs › Clean up what I say: the tagger's model downloads if
             // it is missing, and loads, while the person talks.
             crate::dictation::cleanup::prepare();
@@ -68,7 +71,9 @@ pub(super) fn handle_hotkey_action(
             events.dictation(DictationPhase::Started, "")?;
             emit_state(events, true, device)
         }
-        HotkeyAction::Finish => {
+        // Return finishes a locked dictation exactly as the shortcut's own
+        // press does, and either may be followed by Send after pasting.
+        HotkeyAction::Finish | HotkeyAction::FinishShortcut => {
             // The capture's own page, or none rather than the last
             // dictation's.
             let context = context.finish(events)?;
@@ -84,6 +89,7 @@ pub(super) fn handle_hotkey_action(
                 print,
                 raw,
                 None,
+                worker.send_to(),
             )
             .map(drop)
         }
@@ -162,6 +168,7 @@ pub(super) fn finish_hotkey_dictation(
     print: Option<PrintReply>,
     raw: bool,
     stop_phrase: Option<String>,
+    send_to: Option<i32>,
 ) -> Result<FinishResult> {
     if dictation.become_intentional(action_at)? && pressed_cold {
         feedback::play(Tone::DictationStart);
@@ -191,6 +198,7 @@ pub(super) fn finish_hotkey_dictation(
             events,
             indicator,
             stop_phrase,
+            send_to,
         )?,
         Some(print) => finish_dictation_with(
             dictation,
@@ -384,6 +392,8 @@ pub(super) fn control_dictation(
                 release.capture,
                 print,
                 raw,
+                None,
+                // `hex dictation stop` never sends: its caller decides.
                 None,
             )?;
             match finished {

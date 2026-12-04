@@ -204,6 +204,10 @@ struct JobControl {
     /// A printing stop's reply; dropping the job unanswered tells it the
     /// dictation was cancelled or failed.
     print: Mutex<Option<crate::control::PrintReply>>,
+    /// Labs › Send after pasting: the app (process ID) the dictation started
+    /// in, set only for one finished with its shortcut or Return. Once its
+    /// paste lands and that app is still in front, Return is pressed.
+    send_to: Option<i32>,
 }
 
 impl JobControl {
@@ -249,6 +253,9 @@ struct WorkerState {
     /// Whether the dictation shortcut, rather than `hex dictation`, started
     /// the capture now recording (Labs › YOLO mode).
     started_by_shortcut: bool,
+    /// The app in front when the capture now recording started, noted only
+    /// while a lab that needs it is on (`send.rs`).
+    start_app: Option<i32>,
 }
 
 impl WorkerState {
@@ -386,7 +393,7 @@ impl DictationWorker {
         context: ContextSnapshot,
         stop_phrase: Option<String>,
     ) -> Result<DictationJobId, &'static str> {
-        self.submit(clip, target, context, None, stop_phrase)
+        self.submit(clip, target, context, None, stop_phrase, None)
     }
 
     /// Like a paste, but the transcript (processed unless `raw`) goes to
@@ -404,7 +411,7 @@ impl DictationWorker {
         } else {
             TranscriptionTarget::Print
         };
-        self.submit(clip, target, context, Some(print), stop_phrase)
+        self.submit(clip, target, context, Some(print), stop_phrase, None)
     }
 
     fn submit(
@@ -414,6 +421,7 @@ impl DictationWorker {
         context: ContextSnapshot,
         print: Option<crate::control::PrintReply>,
         stop_phrase: Option<String>,
+        send_to: Option<i32>,
     ) -> Result<DictationJobId, &'static str> {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         let job_id = DictationJobId(state.next_output_sequence()?);
@@ -432,6 +440,7 @@ impl DictationWorker {
         };
         let control = Arc::new(JobControl {
             print: Mutex::new(print),
+            send_to,
         });
         let (_, selection) = crate::app_settings::transcription_selection();
         let language = selection.language.clone();
@@ -1053,6 +1062,7 @@ fn finish_output(
             let result = result.and_then(|completed| {
                 output_history::deliver_completed(
                     target,
+                    control.send_to,
                     completed,
                     paste,
                     last_transcript,
@@ -1096,6 +1106,7 @@ mod output_history;
 use output_history::record_history;
 mod pending_return;
 use pending_return::PendingSend;
+mod send;
 
 pub(crate) fn default_model_path() -> Result<std::path::PathBuf> {
     model_path(&crate::transcription::models::definition(
@@ -1786,6 +1797,7 @@ mod tests {
                 skipped: BTreeSet::new(),
                 return_to: None,
                 started_by_shortcut: false,
+                start_app: None,
             })),
             inference_worker: None,
             processor_workers: Vec::new(),

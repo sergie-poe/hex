@@ -103,6 +103,8 @@ fn finish_hands_free(
         print,
         raw,
         phrase,
+        // The words, not a press, finished it: nothing presses Return.
+        None,
     )
     .map(drop)
 }
