@@ -23,6 +23,8 @@ pub(crate) use hover_lock::pointer_over_hud;
 pub(crate) mod hud_placement;
 mod painter;
 pub(crate) use painter::Painter;
+/// Labs › App tracking's badge: the app a dictation started in.
+pub(crate) mod start_app;
 use painter::clear_pass;
 #[cfg(target_os = "macos")]
 mod macos;
@@ -370,6 +372,8 @@ pub(crate) struct Hud {
     shown: Arc<AtomicBool>,
     /// Hover Lock -> Submit spring, hover flag, and overlay input mode.
     hover: hover_lock::HoverState,
+    /// Labs › App tracking: the icon of the app the dictation started in.
+    start_app: start_app::StartApp,
     /// Rune's Reduce Motion, as of the last frame.
     reduce: bool,
     /// Whether the HUD still moves. The compositor reads it everywhere but
@@ -718,6 +722,7 @@ impl Hud {
             self.stepped_at = None;
         }
         self.hover.reset(self.this.as_ref());
+        self.start_app.clear();
         let was_shown = self.is_shown();
         self.set_presence(HudPresence::Hidden);
         self.animating.store(false, Ordering::Release);
@@ -873,6 +878,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) -> HudSender {
             #[cfg(target_os = "macos")]
             shown: shown.clone(),
             hover: hover_lock::HoverState::default(),
+            start_app: start_app::StartApp::default(),
             reduce: false,
             animating: animating.clone(),
             #[cfg(not(target_os = "macos"))]
@@ -895,6 +901,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) -> HudSender {
     );
     let this = overlay.clone();
     overlay.update(move |hud, _| hud.this = Some(this));
+    start_app::install(overlay.clone());
     HudSender {
         overlay,
         recording: Arc::default(),
@@ -1307,6 +1314,7 @@ impl Compositor<Hud> for HudCompositor {
                 && !f.rt.state.hover.ui_built()
                 && !f.rt.state.hover.zone_mounted()
                 && f.rt.state.hover.input_mode == rune::OverlayInput::None
+                && !f.rt.state.start_app.wants_ui()
             {
                 // Exact stock macOS path while Labs › Liquid Glass HUD is off.
                 let hud = &mut f.rt.state;
@@ -1348,7 +1356,8 @@ impl Compositor<Hud> for HudCompositor {
             let active = hud.model.active() || hud.hover.animating();
             hud.animating.store(active, Ordering::Release);
             if !active {
-                let stale_ui = hud.hover.ui_built() || hud.hover.zone_mounted();
+                let stale_ui =
+                    hud.hover.ui_built() || hud.hover.zone_mounted() || hud.start_app.built();
                 hud.fade_out();
                 if stale_ui {
                     f.rt.invalidate();
@@ -1356,15 +1365,19 @@ impl Compositor<Hud> for HudCompositor {
                 drop(clear_pass(f.encoder, f.target));
                 return;
             }
+            // The App tracking badge follows the plate, so while it shows the
+            // view is built again every frame, as with the stock plate's hover.
+            let badge = hud.start_app.wants_ui();
             let (Some(drawn), layout, hover_progress, hovered, ui_built, zone_mounted) = (
                 hud.drawn.take(),
                 hud.layout,
                 hud.hover.progress(),
                 hud.hover.hovered,
-                hud.hover.ui_built(),
+                hud.hover.ui_built() || hud.start_app.built(),
                 hud.hover.zone_mounted(),
             ) else {
-                let stale = hud.hover.ui_built() || hud.hover.zone_mounted();
+                let stale =
+                    hud.hover.ui_built() || hud.hover.zone_mounted() || hud.start_app.built();
                 if stale {
                     f.rt.invalidate();
                 }
@@ -1420,6 +1433,7 @@ impl Compositor<Hud> for HudCompositor {
                 || zone_mounted != want_zone
                 || sensor_moved
                 || submit_stale
+                || badge
                 || (!glass_hud && ui_built);
             f.rt.state.drawn = Some(drawn);
             if view_dirty {

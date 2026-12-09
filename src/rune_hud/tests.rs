@@ -951,6 +951,7 @@ fn hud(shown: bool) -> Hud {
         #[cfg(target_os = "macos")]
         shown: Arc::new(AtomicBool::new(shown)),
         hover: hover_lock::HoverState::default(),
+        start_app: super::start_app::StartApp::default(),
         reduce: false,
         animating: Arc::new(AtomicBool::new(false)),
         #[cfg(not(target_os = "macos"))]

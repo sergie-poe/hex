@@ -325,6 +325,11 @@ pub(super) fn view(hud: &Hud, _cx: &mut Cx<Hud>) -> El {
         .label(status)
         .description(tr("Dictation"))
         .live_region(LiveRegion::Polite);
+    // Labs › App tracking's badge, left of the plate, beside any wing.
+    let root = match super::start_app::badge(hud) {
+        Some(badge) => root.child(badge),
+        None => root,
+    };
 
     let can_hover = hud.can_hover_lock();
     let ui_visible = hud.hover.ui_visible();

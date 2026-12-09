@@ -52,6 +52,8 @@ pub(super) fn handle_hotkey_action(
             // Labs › Send after pasting returns to the app this capture
             // began in.
             worker.remember_start_app();
+            // Labs › App tracking shows that app's icon beside the HUD.
+            crate::rune_hud::start_app::started(worker.start_app());
             // Labs › Clean up what I say: the tagger's model downloads if
             // it is missing, and loads, while the person talks.
             crate::dictation::cleanup::prepare();
