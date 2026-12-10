@@ -5,9 +5,9 @@
 //!
 //! The listener names the app at each shortcut start ([`started`]). Its icon
 //! loads off the listener thread once per app and is kept, and the HUD's view
-//! draws it beside the plate the compositor drew last, rebuilt every frame
-//! while it shows so it follows the plate's spring. It is observational only:
-//! no hit region, never focused. Hidden in the notch island and beside the
+//! draws it beside the plate the compositor drew last, in the plate's own
+//! colour and hairline rim, rebuilt every frame while it shows so it follows
+//! the plate's spring. It is observational only: no hit region, never focused. Hidden in the notch island and beside the
 //! notch in the menu bar, where the plate has no room on its left.
 
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -27,6 +27,8 @@ use super::{Hud, WINDOW};
 const GAP: f32 = 6.0;
 /// The icon's share of the badge's diameter.
 const ICON_SHARE: f32 = 0.82;
+/// The width of the plate's hairline rim, plate pt (`rune_hud.wgsl`).
+const RIM: f32 = 0.6;
 /// The size icons are rasterized at, pt (Rune draws them at 2×).
 const ICON_PT: f32 = 32.0;
 
@@ -179,20 +181,24 @@ fn build(hud: &Hud) -> Option<El> {
         return None;
     }
     let [x, y, size] = place(pose, hud.layout)?;
-    let [r, g, b, a] = if crate::labs::liquid_glass_hud() {
+    let palette = dot_scope::palette(true, pose, frame.tuning.saturation);
+    let plate = if crate::labs::liquid_glass_hud() {
         // The glass plate's smoked body, as `DotUniforms::new_with_hud` tints it.
         let [r, g, b] = crate::rune_ui::glass::GLASS.tint;
         [r, g, b, frame.tuning.glass_tint.clamp(0.0, 1.0)]
     } else {
-        dot_scope::palette(true, pose, frame.tuning.saturation).plate
+        palette.plate
     };
+    // The plate's hairline rim, about 0.6 pt wide as the shader draws it.
+    let rim_width = RIM * size / pose.height.max(1.0);
     let inner = (size * ICON_SHARE).round();
     Some(
         el().key("hud-start-app")
             .absolute(x, y)
             .size(size, size)
             .radius(size * 0.5)
-            .fill(Color { r, g, b, a })
+            .fill(srgb(plate))
+            .border(rim_width, srgb(palette.rim))
             .center()
             .opacity(pose.opacity)
             .a11y_hidden()
@@ -202,6 +208,18 @@ fn build(hud: &Hud) -> Option<El> {
                     .pixels_fit(icon, rune::SurfaceFit::Fit),
             ),
     )
+}
+
+/// A Rune colour from the sRGB values the HUD's shader is written in. Rune's
+/// colours are linear, so the plate's near-black read as is comes out grey.
+fn srgb([r, g, b, a]: [f32; 4]) -> Color {
+    use rune::color::srgb_decode;
+    Color {
+        r: srgb_decode(r),
+        g: srgb_decode(g),
+        b: srgb_decode(b),
+        a,
+    }
 }
 
 /// The badge's `[x, y, diameter]` in window points: as tall as the plate and
@@ -262,6 +280,16 @@ mod tests {
         assert!((narrow[0] - wide[0] - 18.0).abs() < 1e-4);
         let small = place(&pose(112.0, 26.0, 0.5), Layout::default()).unwrap();
         assert_eq!(small[2], 13.0);
+    }
+
+    #[test]
+    fn the_badge_takes_the_plates_srgb_colour_as_rune_reads_it() {
+        // The plate's 17/255 sRGB is about 0.0056 linear; read as linear it
+        // would show as about 72/255, a grey ring around a near-black plate.
+        let plate = srgb([17.0 / 255.0, 17.0 / 255.0, 20.0 / 255.0, 0.94]);
+        assert!(plate.r < 0.01 && plate.b < 0.01, "{plate:?}");
+        assert_eq!(plate.a, 0.94);
+        assert_eq!(srgb([1.0, 1.0, 1.0, 0.11]).r, 1.0);
     }
 
     #[test]
